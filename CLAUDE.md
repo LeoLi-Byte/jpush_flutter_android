@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this plugin is
 
-`jpush_flutter_android` is an **Android-only Flutter federated plugin** that bundles the JPush (极光推送) Android vendor-channel push SDKs (Huawei, Xiaomi, Meizu, vivo, OPPO, Honor). It has no standalone API — it must be used together with the `jpush_flutter` package (the example app pins `jpush_flutter: ^3.6.2`; published compatibility is jpush_flutter 3.6.1+ for plugin 1.1.6 — full table in `README.md`).
+`jpush_flutter_android` is an **Android-only Flutter federated plugin** that bundles the JPush (极光推送) Android vendor-channel push SDKs (Huawei, Xiaomi, Meizu, vivo, OPPO, Honor). It has no standalone API — it must be used together with the `jpush_flutter` package (the example app pins `jpush_flutter: ^3.6.4`; published compatibility is jpush_flutter 3.6.1+ for plugin 1.1.6 — full table in `README.md`).
 
-**The plugin's real behavior is implemented in `android/build.gradle.kts`, not in Dart/Kotlin runtime code.** The Dart and Kotlin sources are essentially the stock `flutter create -t plugin` template (only `getPlatformVersion` on method channel `jPush_flutter_android`). The Gradle script does three things:
+**The plugin's real behavior is implemented in `android/build.gradle.kts`, not in Dart/Kotlin runtime code.** There is no Dart public API or MethodChannel; the sole Kotlin class is a no-op `FlutterPlugin` registration entry. The Gradle script does three things:
 
 1. Reads the `jpush_android:` block from the **host app's** `pubspec.yaml` (the parent of the Gradle root project — for development, that block lives in `example/pubspec.yaml`) using SnakeYAML from the buildscript classpath.
 2. Conditionally adds `cn.jiguang.sdk.plugin:{huawei,xiaomi,meizu,vivo,oppo,honor}:6.3.1` per `enable:` flag (OPPO additionally pulls gson 2.10.1 and androidx.annotation). **The Jiguang Maven repository and the JPush/JCore core SDK dependencies are deliberately not declared in this plugin** — the mandatory companion package `jpush_flutter` (3.6.1+) already does both: its Gradle script adds `https://maven.jiguang.cn/nexus/content/repositories/releases/` through a `rootProject.allprojects` block that covers every module in the shared Flutter Gradle build (including this one), and it brings `cn.jiguang.sdk:jpush:6.3.1` / `jcore:5.6.0` as explicit dependencies; jiguang artifacts are also mirrored on Maven Central. Hosts using settings-level `dependencyResolutionManagement` with `FAIL_ON_PROJECT_REPOS` must add the Jiguang URL themselves, since no module-level repository declaration works in that mode. When Huawei is enabled it also adds the Huawei Maven repo (`https://developer.huawei.com/repo/`) to both `buildscript` and `rootProject.allprojects`, puts agcp 1.9.1.301 on the buildscript classpath, and applies the `com.huawei.agconnect` plugin; the Honor Maven repo (`https://developer.hihonor.com/repo`, required since jiguang SDK v5.9.0) is added to both repository blocks only when Honor is enabled. This mirrors the per-channel setup in the official JPush Android vendor-channel guide.
@@ -38,12 +38,9 @@ flutter pub get
 flutter analyze
 dart format .
 
-# Dart tests (plugin root)
-flutter test
-flutter test test/jpush_flutter_android_test.dart   # single file
-
-# Kotlin unit tests — the plugin module has no own Gradle wrapper; build through the example app
-cd example/android && ./gradlew :jpush_flutter_android:testDebugUnitTest
+# Example Dart/widget tests (the plugin itself has no Dart code or unit tests)
+cd example && flutter test
+cd example && flutter test test/widget_test.dart   # single file
 
 # Verify the manifest pipeline and full packaging (needs the vendor aars to resolve)
 cd example/android && ./gradlew :app:processDebugMainManifest
@@ -61,6 +58,6 @@ cd example && flutter test integration_test/plugin_integration_test.dart
 - Releases follow: bump `version:` in `pubspec.yaml`, add a `CHANGELOG.md` entry, update the compatibility table in `README.md`, then verify with `dart pub publish --dry-run`. `CHANGELOG.md` entries are in English; `README.md` and release commit messages are Chinese.
 - Publishing a tag of the form `x.y.z` (e.g. `git tag 1.1.5 && git push --tags`) triggers `.github/workflows/release.yml`, which extracts that version's `## x.y.z` section from `CHANGELOG.md` and creates a GitHub Release — changelog headings must match the tag exactly for extraction to work.
 - `.pubignore` excludes `CLAUDE.md` and `.claude/` from the published pub.dev package; keep internal-only docs covered by it.
-- The Android package is `org.leoli.plugin.jpush_flutter_android` (renamed from `org.leoli.plugin.jpush.flutter.android`, itself renamed from `com.jpush.flutter.android` in 1.1.0); it is declared in three places that must move together: `pubspec.yaml` (`flutter.plugin.platforms.android.package`), `android/build.gradle.kts` (`namespace`), and the Kotlin source/test directory paths.
+- The Android package is `org.leoli.plugin.jpush_flutter_android` (renamed from `org.leoli.plugin.jpush.flutter.android`, itself renamed from `com.jpush.flutter.android` in 1.1.0); it is declared in three places that must move together: `pubspec.yaml` (`flutter.plugin.platforms.android.package`), `android/build.gradle.kts` (`namespace`), and the Kotlin source directory path.
 - `pubspec.lock` is intentionally gitignored (library package).
 - ProGuard keep rules ship through `consumerProguardFiles("proguard-rules.pro")`. Since 1.1.5 the shared `-ignorewarnings` / `-keepattributes` options live in one global block at the top instead of being repeated per channel, and the legacy NIO (蔚来) rules have been removed (that channel was dropped in 1.0.1). Never put `-dontoptimize` / `-dontpreverify` in this file: global keep options are forbidden in consumer ProGuard files and fail the AGP 8.x build with `Global keep option -dontoptimize was specified as a consumerProguardFile` (this was the 1.1.4 hotfix).

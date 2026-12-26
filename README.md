@@ -5,6 +5,8 @@
 
 > 集成极光推送的 Android 厂商通道 SDK 的 Flutter 插件。
 
+本插件不提供独立的 Dart API，推送能力及初始化方式请使用配套的 `jpush_flutter`。
+
 ## 环境要求
 
 需与 `jpush_flutter` [![pub package](https://img.shields.io/pub/v/jpush_flutter)](https://pub.dev/packages/jpush_flutter) 插件配合使用。
@@ -24,7 +26,7 @@
 | 3.3.2+        | 0.0.7-0.0.8           |
 | 3.2.4-3.3.1   | 0.0.5-0.0.6           |
 | 3.2.0-3.2.3   | 0.0.4                 |
-| 3.1.9         | **不建议使用**             |
+| 3.1.9         | **不建议使用**        |
 | 3.1.8         | 0.0.3                 |
 | 3.0.9-3.1.7   | 0.0.1-0.0.2           |
 

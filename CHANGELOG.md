@@ -1,3 +1,7 @@
+## Unreleased
+
+* **Breaking:** Removed the unused template `getPlatformVersion` Dart/MethodChannel API and its tests. This package does not provide a standalone Dart API.
+
 ## 1.1.6
 
 * Added support for jpush_flutter 3.6.1+.
