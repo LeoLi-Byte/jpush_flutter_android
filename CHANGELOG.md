@@ -1,6 +1,9 @@
-## Unreleased
+## 1.1.7
 
 * **Breaking:** Removed the unused template `getPlatformVersion` Dart/MethodChannel API and its tests. This package does not provide a standalone Dart API.
+* Removed obsolete Android unit-test configuration, unused root Dart lint/test dependencies, stale Flutter migration metadata, and template-only example comments; migrated the deprecated Kotlin `jvmTarget` configuration to the `compilerOptions` DSL.
+* Fixed the buildscript's Huawei/Honor enable detection so a missing section or missing `enable` key defaults to disabled, matching the main pubspec parser. The line-based parser now only recognizes a direct child `enable` entry.
+* Excluded local IDE and build files from published packages, reorganized the README integration guide, and clarified that the legacy Gradle placeholder setup applies only to `0.0.x`.
 
 ## 1.1.6
 
