@@ -1,17 +1,11 @@
 # jpush_flutter_android
 
 [![pub package](https://img.shields.io/pub/v/jpush_flutter_android)](https://pub.dev/packages/jpush_flutter_android)
-[![GitHub license](https://img.shields.io/github/license/LeoLi-Byte/jpush_flutter_android?label=协议&style=flat-square)](https://github.com/LeoLi-Byte/jpush_flutter_android/blob/master/LICENSE)
+[![GitHub license](https://img.shields.io/github/license/LeoLi-Byte/jpush_flutter_android?label=协议&style=flat-square)](https://github.com/LeoLi-Byte/jpush_flutter_android/blob/main/LICENSE)
 
-> 集成极光推送的 Android 厂商通道 SDK 的 Flutter 插件。
+集成极光推送 Android 厂商通道 SDK。无独立 Dart API，推送功能请配合 [`jpush_flutter`](https://pub.dev/packages/jpush_flutter) 使用。
 
-本插件不提供独立的 Dart API，推送能力及初始化方式请使用配套的 `jpush_flutter`。
-
-## 环境要求
-
-需与 `jpush_flutter` [![pub package](https://img.shields.io/pub/v/jpush_flutter)](https://pub.dev/packages/jpush_flutter) 插件配合使用。
-
-版本对应关系
+## 版本对应
 
 | jpush_flutter | jpush_flutter_android |
 |---------------|-----------------------|
@@ -32,9 +26,7 @@
 
 ## 快速开始
 
-### 添加依赖
-
-将 `jpush_flutter_android` 添加至 `pubspec.yaml` 引用
+在 `pubspec.yaml` 中添加依赖和厂商通道配置：
 
 ```yaml
 dependencies:
@@ -43,90 +35,50 @@ dependencies:
 
 jpush_android:
   app_key: xxx
-  channel: xxx
+  channel: xxx # 一般可填写 developer-default
   huawei:
-    enable: true # 默认为false
+    enable: true
   xiaomi:
-    enable: true # 默认为false
+    enable: true
     app_key: xxx
     app_id: xxx
   meizu:
-    enable: true # 默认为false
-    app_key: xxx # MZ- 已默认配置，只需参数即可
-    app_id: xxx # MZ- 已默认配置，只需参数即可
+    enable: true
+    app_key: xxx # 无需添加 MZ- 前缀
+    app_id: xxx # 无需添加 MZ- 前缀
   vivo:
-    enable: true # 默认为false
+    enable: true
     app_key: xxx
     app_id: xxx
   oppo:
-    enable: true # 默认为false
-    app_key: xxx # OP- 已默认配置，只需参数即可
-    app_id: xxx # OP- 已默认配置，只需参数即可
-    app_secret: xxx # OP- 已默认配置，只需参数即可
+    enable: true
+    app_key: xxx # 无需添加 OP- 前缀
+    app_id: xxx # 无需添加 OP- 前缀
+    app_secret: xxx # 无需添加 OP- 前缀
   honor:
-    enable: true # 默认为false
+    enable: true
     app_id: xxx
 ```
 
-### 相关配置
+执行 `flutter pub get`。各通道 `enable` 默认 `false`，插件仅引入已启用的通道，并自动注入 Manifest 占位符，无需修改宿主 Manifest 或 Gradle。
 
-[官方文档 - 厂商通道参数申请指南](https://docs.jiguang.cn/jpush/client/Android/android_3rd_param)
+> 除华为外，通道启用后必须填写所需参数，否则 Manifest 合并失败。魅族 `MZ-`、OPPO `OP-` 前缀由插件自动添加。
 
-[官方文档 - 厂商通道 SDK 集成指南](https://docs.jiguang.cn/jpush/client/Android/android_3rd_guide)
+### 华为通道
 
-[官方文档 - 厂商通道回执配置指南](https://docs.jiguang.cn/jpush/client/Android/android_callback)
+参考[参数申请指南](https://docs.jiguang.cn/jpush/client/Android/android_3rd_param#%E5%8D%8E%E4%B8%BA%E5%8F%82%E6%95%B0%E8%8E%B7%E5%8F%96)获取 `agconnect-services.json`，放到宿主 `android/app` 目录。
 
-[官方文档 - 厂商限额及 QPS 限制](https://docs.jiguang.cn/jpush/client/Android/android_3rd_qps)
+## 其他配置
 
-[官方文档 - 厂商消息分类使用指南](https://docs.jiguang.cn/jpush/client/Android/android_channel_id)
+- **混淆**：规则已随插件自动合并，无需额外配置。`1.1.3` 及以下版本在 AGP 8.x 下可能因 `-dontoptimize` / `-dontpreverify` 构建失败，请升级至 `1.1.4+`，且不要再手动添加这两个全局选项。
+- **权限**：由 JPush 及各厂商 SDK 的 Manifest 自动合并。
+- **Maven 仓库**：极光仓库和 JPush/JCore 依赖由 `jpush_flutter` 引入。若使用 `FAIL_ON_PROJECT_REPOS`，需在 settings 中自行添加 `https://maven.jiguang.cn/nexus/content/repositories/releases/`。
+- **旧版本**：`1.0.0` 以下需参考对应版本文档手动配置 Manifest 占位符，当前版本无需处理。
 
-#### 配置参数
+## 官方文档
 
-从 `1.0.0` 版本起，只需在 `pubspec.yaml` 配置即可。
-
-在 `build.gradle` 中添加如下参数
-
-```gradle
-android {
-  ......
-  
-  defaultConfig {
-    applicationId = "xx.xx.xx"
-    ......
-    
-    manifestPlaceholders = [
-        JPUSH_PKGNAME     : applicationId,
-        JPUSH_APPKEY      : "你的 Appkey", // JPush 上注册的包名对应的 Appkey.
-        JPUSH_CHANNEL     : "developer-default", // 暂时填写默认值即可.
-        XIAOMI_APPKEY     : "您的应用对应的小米的APPKEY",
-        XIAOMI_APPID      : "您的应用对应的小米的APPID",
-        MEIZU_APPKEY      : "MZ-您的应用对应的魅族的APPKEY",
-        MEIZU_APPID       : "MZ-您的应用对应的魅族的APPID",
-        VIVO_APPKEY       : "您的应用对应的VIVO的APPKEY",
-        VIVO_APPID        : "您的应用对应的VIVO的APPID",
-        OPPO_APPKEY       : "OP-您的应用对应的OPPO的APPKEY",
-        OPPO_APPID        : "OP-您的应用对应的OPPO的APPID",
-        OPPO_APPSECRET    : "OP-您的应用对应的OPPO的APPSECRET",
-        HONOR_APPID       : "您的应用对应的Honor的APPID"
-    ]
-  }
-}
-```
-
-#### 配置代码混淆
-
-代码混淆规则已集成在插件内（通过 consumer ProGuard 规则自动合并），无须额外配置。
-
-宿主 App 开启 `minifyEnabled true`（R8）后无需任何处理：JPush 及各厂商通道的类由插件发布的 `-keep` 规则整体保护，R8 的优化与混淆均可正常工作。
-
-> **注意**：`1.1.3` 及以下版本的 consumer 规则中包含 `-dontoptimize` / `-dontpreverify` 全局选项，在 AGP 8.x 下会导致构建失败（`Global keep option -dontoptimize was specified as a consumerProguardFile`），请升级到 `1.1.4+`。升级到 `1.1.4+` 后请勿在宿主配置中补加这两个选项——是否优化由宿主构建配置自行决定，JPush SDK 在 R8 优化下可正常工作。
-
-#### 配置权限
-
-所需的基础权限已经集成在配置的jar文件包内，无须额外配置。
-
-### 配置华为推送
-
-配置 agconnect-services.json 文件
-
-参考 [厂商通道参数申请指南](https://docs.jiguang.cn/jpush/client/Android/android_3rd_param#%E5%8D%8E%E4%B8%BA%E5%8F%82%E6%95%B0%E8%8E%B7%E5%8F%96) 获取 agconnect-services.json 文件，并配置到 app 目录下。
+- [厂商通道参数申请](https://docs.jiguang.cn/jpush/client/Android/android_3rd_param)
+- [厂商通道 SDK 集成](https://docs.jiguang.cn/jpush/client/Android/android_3rd_guide)
+- [厂商通道回执配置](https://docs.jiguang.cn/jpush/client/Android/android_callback)
+- [厂商限额及 QPS 限制](https://docs.jiguang.cn/jpush/client/Android/android_3rd_qps)
+- [厂商消息分类](https://docs.jiguang.cn/jpush/client/Android/android_channel_id)

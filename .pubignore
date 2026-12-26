@@ -1,3 +1,16 @@
 # 不发布到 pub.dev 的文件（语法同 .gitignore）
 CLAUDE.md
 .claude/
+
+# 本地 IDE 文件
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# 本地构建与 SDK 配置
+**/local.properties
+**/.dart_tool/
+**/.gradle/
+**/build/
+**/.flutter-plugins-dependencies

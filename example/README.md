@@ -1,17 +1,11 @@
-# jpush_flutter_android_example
+# jpush_flutter_android example
 
-Demonstrates how to use the jpush_flutter_android plugin.
+演示如何通过 `jpush_android` 配置块集成 JPush Android 厂商通道。
 
-## Getting Started
+## 运行
 
-This project is a starting point for a Flutter application.
+1. 在 `pubspec.yaml` 的 `jpush_android` 中填入需要启用的厂商参数；不需要的通道保持 `enable: false`。
+2. 启用华为通道时，将 `agconnect-services.json` 放到 `android/app/` 目录。
+3. 执行 `flutter pub get` 和 `flutter run`。
 
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+推送初始化、别名、标签、通知和其他推送能力请使用配套的 [`jpush_flutter`](https://pub.dev/packages/jpush_flutter)，本插件不提供独立的 Dart API。

@@ -1,9 +1,8 @@
 import org.gradle.api.Action
 import org.gradle.api.Project
 import org.yaml.snakeyaml.Yaml
-import java.io.File
 
-val flutterProjectDir: File = rootProject.projectDir.parentFile
+val flutterProjectDir = rootProject.projectDir.parentFile
 val cfg: Map<String, Any?> =
     Yaml().load<Map<String, Any?>>(flutterProjectDir.resolve("pubspec.yaml").readText()).orEmpty()
 
@@ -63,17 +62,21 @@ buildscript {
                 break
             }
         }
-        if (blockIndent < 0) return true
+        if (blockIndent < 0) return false
+
+        var childIndent = -1
         while (lines.hasNext()) {
             val line = lines.next()
-            if (line.isBlank()) continue
+            if (line.isBlank() || line.trimStart().startsWith("#")) continue
             val indent = line.indexOfFirst { !it.isWhitespace() }.let { if (it < 0) 0 else it }
             if (indent <= blockIndent) break
-            if (Regex("""^\s*enable\s*:""").containsMatchIn(line)) {
-                return Regex("""^\s*enable\s*:\s*true\b""").containsMatchIn(line)
+            if (childIndent < 0) childIndent = indent
+            if (indent != childIndent) continue
+            if (Regex("""^enable\s*:""").containsMatchIn(line.trimStart())) {
+                return Regex("""^enable\s*:\s*true\b""").containsMatchIn(line.trimStart())
             }
         }
-        return true
+        return false
     }
 
     val pubspecText = rootProject.projectDir.parentFile!!.resolve("pubspec.yaml").readText()
@@ -84,7 +87,6 @@ buildscript {
     repositories {
         google()
         mavenCentral()
-        mavenLocal()
         if (huaweiEnabled) maven { url = uri("https://developer.huawei.com/repo/") }
         if (honorEnabled) maven { url = uri("https://developer.hihonor.com/repo") }
     }
@@ -300,6 +302,12 @@ plugins {
 
 if (jPushHuaweiEnable) apply { plugin("com.huawei.agconnect") }
 
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
 android {
     namespace = "org.leoli.plugin.jpush_flutter_android"
 
@@ -310,45 +318,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
-    }
-
-    sourceSets {
-        getByName("main") {
-            java.srcDirs("src/main/kotlin")
-        }
-        getByName("test") {
-            java.srcDirs("src/test/kotlin")
-        }
-    }
-
     defaultConfig {
         minSdk = 24
 
         // library 混淆 -> 随 library 引用，自动添加到 apk 打包混淆
         consumerProguardFiles("proguard-rules.pro")
     }
-
-    testOptions {
-        // Groovy 闭包以 Test 任务为 delegate，kts 中 Test 任务以参数 it 传入
-        unitTests.all {
-            it.useJUnitPlatform()
-
-            it.testLogging {
-                events("passed", "skipped", "failed", "standardOut", "standardError")
-                showStandardStreams = true
-            }
-
-            it.outputs.upToDateWhen { false }
-        }
-    }
 }
 
 dependencies {
-    testImplementation("org.jetbrains.kotlin:kotlin-test")
-    testImplementation("org.mockito:mockito-core:5.0.0")
-
     val jPushVersion = "6.3.1"
 
     // 接入 华为 厂商
