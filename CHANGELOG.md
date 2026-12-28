@@ -1,3 +1,8 @@
+## 1.1.8
+
+* Updated code comments and Gradle log messages to English across the Android build scripts, ProGuard rules, and example configuration; plugin behavior and SDK dependency versions are unchanged.
+* Simplified the `.pubignore` rules for local IDE and build files and refreshed the internal development documentation.
+
 ## 1.1.7
 
 * **Breaking:** Removed the unused template `getPlatformVersion` Dart/MethodChannel API and its tests. This package does not provide a standalone Dart API.
