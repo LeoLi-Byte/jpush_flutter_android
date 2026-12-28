@@ -49,7 +49,7 @@ val jPushHonorEnable: Boolean = honor.flag("enable")
 val jPushHonorAppId: String = honor.string("app_id")
 
 group = "org.leoli.plugin.jpush_flutter_android"
-version = "1.1.7"
+version = "1.1.8"
 
 buildscript {
     fun channelEnabled(pubspecText: String, channel: String): Boolean {
