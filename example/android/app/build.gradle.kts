@@ -33,7 +33,8 @@ android {
 
     buildTypes {
         release {
-            // 示例暂时使用 debug 签名，以便直接运行 release 构建；正式发布请配置自己的签名。
+            // The example uses the debug signing config for release builds so it can be
+            // run directly. Configure your own signing config for production releases.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

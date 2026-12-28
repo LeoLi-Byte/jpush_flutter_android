@@ -6,22 +6,24 @@ val flutterProjectDir = rootProject.projectDir.parentFile
 val cfg: Map<String, Any?> =
     Yaml().load<Map<String, Any?>>(flutterProjectDir.resolve("pubspec.yaml").readText()).orEmpty()
 
-// Kotlin DSL 为静态语言，以下函数等价于 Groovy 的 cfg.jpush_android?.huawei?.enable 式安全取值
+// Kotlin DSL is statically typed. These helpers emulate Groovy safe-access expressions
+// such as cfg.jpush_android?.huawei?.enable.
 fun Map<*, *>?.section(key: String): Map<*, *>? = this?.get(key) as? Map<*, *>
 
-// 对齐 Groovy 的 `String x = value`：SnakeYAML 会把不带引号的数字（如小米/vivo/荣耀的
-// app_id、app_key）解析成 Int/Long/BigInteger，Groovy 隐式转字符串，而 as? String 只会得到 null
+// Match Groovy's `String x = value`: SnakeYAML parses unquoted numeric app IDs and keys
+// (Xiaomi, vivo, Honor, etc.) as Int/Long/BigInteger. Groovy converts them implicitly,
+// while `as? String` would return null.
 fun Map<*, *>?.string(key: String): String = this?.get(key)?.toString().orEmpty()
 
 fun Map<*, *>?.flag(key: String): Boolean = this?.get(key) as? Boolean ?: false
 
 val jPushAndroid = cfg.section("jpush_android")
 
-// JPush 信息
+// JPush settings
 val jPushAppKey: String = jPushAndroid.string("app_key")
 val jPushChannel: String = jPushAndroid.string("channel")
 
-// JPush 厂商通道信息：每个厂商 section 只解析一次，enable 与各参数复用同一引用
+// Vendor-channel settings: parse each section once and reuse its enable flag and values.
 val huawei = jPushAndroid.section("huawei")
 val xiaomi = jPushAndroid.section("xiaomi")
 val meizu = jPushAndroid.section("meizu")
@@ -108,7 +110,7 @@ rootProject.allprojects {
     }
 }
 
-// ==================== 需要注入的数据映射 ====================
+// ==================== Placeholder values ====================
 
 val placeholdersToInject = linkedMapOf<String, String>()
 if (jPushAppKey.isNotEmpty()) placeholdersToInject["JPUSH_APPKEY"] = jPushAppKey
@@ -125,13 +127,13 @@ if (jPushOppoAppSecret.isNotEmpty()) placeholdersToInject["OPPO_APPSECRET"] =
     "OP-${jPushOppoAppSecret}"
 if (jPushHonorAppId.isNotEmpty()) placeholdersToInject["HONOR_APPID"] = jPushHonorAppId
 
-// ==================== 注入到应用模块的每个构建变体 ====================
+// ==================== Inject placeholders into every app variant ====================
 
-// Kotlin DSL 为静态语言，而 AGP 的旧版变体相关类不放在本脚本的编译类路径上；
-// 以下辅助函数等价于原 Groovy 脚本的动态分发
-// （metaClass.respondsTo / hasProperty / 动态属性读取 + putAll / all 的反射调用），
-// 从而源码中不直接引用任何已废弃的 AGP 类型，
-// 也不需要 @Suppress("UNCHECKED_CAST")（通过反射代替泛型强制转换）。
+// Kotlin DSL is statically typed, and AGP's legacy variant classes are not on this
+// script's compile classpath. The helpers below emulate the original Groovy script's
+// dynamic dispatch (metaClass.respondsTo / hasProperty / dynamic property reads plus
+// reflective putAll / all calls), so the source never references deprecated AGP types
+// directly and needs no @Suppress("UNCHECKED_CAST") because generic casts are avoided.
 fun Any?.groovyRespondsTo(methodName: String): Boolean {
     if (this == null) return false
     return this.javaClass.methods.any { it.name == methodName }
@@ -168,11 +170,12 @@ fun Any?.groovyGetProperty(propertyName: String): Any? {
         }
         clazz = declaringClass.superclass
     }
-    throw IllegalStateException("无法读取属性: $propertyName")
+    throw IllegalStateException("Unable to read property: $propertyName")
 }
 
-// 通过反射直接调用返回值的 Map.putAll(Map) 与 DomainObjectCollection.all(Action)，
-// 避免从 Any? 到泛型类型的强制转换，调用方无需 @Suppress("UNCHECKED_CAST")。
+// Reflectively call putAll(Map) on the returned map and all(Action) on
+// DomainObjectCollection, avoiding casts from Any? to generic types. No
+// @Suppress("UNCHECKED_CAST") is required at call sites.
 fun Any?.groovyPutAll(propertyName: String, values: Map<*, *>) {
     groovyGetProperty(propertyName)?.let { target ->
         target.javaClass.getMethod("putAll", Map::class.java).invoke(target, values)
@@ -186,9 +189,9 @@ fun Any?.groovyAllAction(propertyName: String, action: Action<*>) {
 }
 
 /**
- * 为单个变体注入占位符（包括动态的 JPUSH_PKGNAME）
- * @param variant 应用变体（ApplicationVariant）
- * @param placeholders 基础占位符 Map（不含 JPUSH_PKGNAME）
+ * Injects placeholders for a single variant, including the dynamic JPUSH_PKGNAME.
+ * @param variant application variant (ApplicationVariant)
+ * @param placeholders base placeholder map without JPUSH_PKGNAME
  */
 fun injectPlaceholdersForVariant(variant: Any, placeholders: Map<String, String>) {
     val combinedPlaceholders = LinkedHashMap<String, Any?>()
@@ -197,17 +200,17 @@ fun injectPlaceholdersForVariant(variant: Any, placeholders: Map<String, String>
 
     var set = false
 
-    // 尝试方法1: 直接 variant.manifestPlaceholders
+    // Strategy 1: use variant.manifestPlaceholders directly.
     try {
         if (variant.groovyRespondsTo("getManifestPlaceholders") || variant.groovyHasProperty("manifestPlaceholders")) {
             variant.groovyPutAll("manifestPlaceholders", combinedPlaceholders)
             set = true
         }
     } catch (e: Exception) {
-        println("JPush: 方法1失败 - ${e.message}")
+        println("JPush: strategy 1 failed - ${e.message}")
     }
 
-    // 尝试方法2: variant.mergedFlavor.manifestPlaceholders
+    // Strategy 2: use variant.mergedFlavor.manifestPlaceholders.
     if (!set) {
         try {
             if (variant.groovyHasProperty("mergedFlavor") && variant.groovyGetProperty("mergedFlavor") != null) {
@@ -216,11 +219,11 @@ fun injectPlaceholdersForVariant(variant: Any, placeholders: Map<String, String>
                 set = true
             }
         } catch (e: Exception) {
-            println("JPush: 方法2失败 - ${e.message}")
+            println("JPush: strategy 2 failed - ${e.message}")
         }
     }
 
-    // 尝试方法3: 遍历 outputs
+    // Strategy 3: iterate over outputs.
     if (!set) {
         try {
             (variant.groovyGetProperty("outputs") as Iterable<*>).forEach { output ->
@@ -230,39 +233,40 @@ fun injectPlaceholdersForVariant(variant: Any, placeholders: Map<String, String>
                 }
             }
         } catch (e: Exception) {
-            println("JPush: 方法3失败 - ${e.message}")
+            println("JPush: strategy 3 failed - ${e.message}")
         }
     }
 
-    if (!set) println("JPush: 警告 - 无法为变体 ${variant.groovyGetProperty("name")} 设置占位符，请检查 AGP 版本")
+    if (!set) println("JPush: warning - unable to set placeholders for variant ${variant.groovyGetProperty("name")}; check the AGP version")
 }
 
 /**
- * 为指定的 Android 应用模块注入占位符到 manifestPlaceholders：
- * 优先通过反射遍历 applicationVariants（各变体的 mergedFlavor.manifestPlaceholders），
- * 不可用时回退到 defaultConfig.manifestPlaceholders。
- * @param module 应用模块（Project 对象）
- * @param placeholders 基础占位符 Map（不含 JPUSH_PKGNAME，调用方先 building 好传入）
+ * Injects placeholders into manifestPlaceholders for the specified Android app module.
+ * Prefers iterating applicationVariants reflectively (each variant's
+ * mergedFlavor.manifestPlaceholders), then falls back to defaultConfig.manifestPlaceholders.
+ * @param module application module (Project)
+ * @param placeholders base placeholder map without JPUSH_PKGNAME; the caller builds it beforehand
  */
 fun injectPlaceholdersForModule(module: Project, placeholders: Map<String, String>) {
     val androidExt = module.extensions.findByName("android")
     if (androidExt == null) {
-        println("JPush: 模块 ${module.path} 没有 android 扩展，跳过")
+        println("JPush: module ${module.path} has no Android extension; skipping")
         return
     }
 
-    // 情况1：模块有 applicationVariants（较新 AGP）
+    // Case 1: the module has applicationVariants (newer AGP).
     if (androidExt.groovyHasProperty("applicationVariants")) {
         androidExt.groovyAllAction(
             "applicationVariants",
             Action<Any> { injectPlaceholdersForVariant(this, placeholders) })
     }
 
-    // 情况2：模块没有 applicationVariants（较老 AGP 或库项目？但此处已过滤为应用模块），回退到 defaultConfig
+    // Case 2: no applicationVariants (older AGP; already filtered to app modules),
+    // so fall back to defaultConfig.
     else if (androidExt.groovyGetProperty("defaultConfig")
             ?.groovyGetProperty("manifestPlaceholders") != null
     ) {
-        // 尝试从 defaultConfig 获取 applicationId
+        // Try to read applicationId from defaultConfig.
         var appId: String? = null
         val defaultConfig = androidExt.groovyGetProperty("defaultConfig")
         if (defaultConfig.groovyHasProperty("applicationId")) appId =
@@ -274,7 +278,7 @@ fun injectPlaceholdersForModule(module: Project, placeholders: Map<String, Strin
 
         defaultConfig.groovyPutAll("manifestPlaceholders", combinedPlaceholders)
     } else {
-        println("JPush: 错误 - 无法访问 applicationVariants 或 defaultConfig.manifestPlaceholders")
+        println("JPush: error - unable to access applicationVariants or defaultConfig.manifestPlaceholders")
     }
 }
 
@@ -286,14 +290,14 @@ if (placeholdersToInject.isNotEmpty()) {
                 if (subproject.plugins.hasPlugin("com.android.application")) {
                     injectPlaceholdersForModule(subproject, placeholdersToInject)
                 } else {
-                    println("JPush: 项目 ${subproject.path} 不是 Android 应用模块，跳过")
+                    println("JPush: project ${subproject.path} is not an Android application module; skipping")
                 }
             }
         })
     }
 }
 
-// ==================== 注入结束 ====================
+// ==================== End of placeholder injection ====================
 
 plugins {
     id("com.android.library")
@@ -321,7 +325,7 @@ android {
     defaultConfig {
         minSdk = 24
 
-        // library 混淆 -> 随 library 引用，自动添加到 apk 打包混淆
+        // Consumer rules are packaged with the library and applied to the host APK.
         consumerProguardFiles("proguard-rules.pro")
     }
 }
@@ -329,25 +333,25 @@ android {
 dependencies {
     val jPushVersion = "6.3.1"
 
-    // 接入 华为 厂商
+    // Huawei vendor channel
     if (jPushHuaweiEnable) implementation("cn.jiguang.sdk.plugin:huawei:${jPushVersion}")
 
-    // 接入 小米 厂商
+    // Xiaomi vendor channel
     if (jPushXiaomiEnable) implementation("cn.jiguang.sdk.plugin:xiaomi:$jPushVersion")
 
-    // 接入 魅族 厂商
+    // Meizu vendor channel
     if (jPushMeiZuEnable) implementation("cn.jiguang.sdk.plugin:meizu:$jPushVersion")
 
-    // 接入 vivo 厂商
+    // vivo vendor channel
     if (jPushVivoEnable) implementation("cn.jiguang.sdk.plugin:vivo:$jPushVersion")
 
-    // 接入 oppo 厂商
+    // OPPO vendor channel
     if (jPushOppoEnable) {
         implementation("cn.jiguang.sdk.plugin:oppo:$jPushVersion")
         implementation("com.google.code.gson:gson:2.10.1")
         implementation("androidx.annotation:annotation:1.1.0")
     }
 
-    // 接入 荣耀 厂商
+    // Honor vendor channel
     if (jPushHonorEnable) implementation("cn.jiguang.sdk.plugin:honor:$jPushVersion")
 }

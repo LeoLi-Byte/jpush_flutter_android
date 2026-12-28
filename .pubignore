@@ -1,7 +1,7 @@
-# 不发布到 pub.dev 的文件
+# Files excluded from pub.dev publishing
 CLAUDE.md
 
-# 本地 IDE 与构建文件
+# Local IDE and build files
 *.iml
 *.ipr
 *.iws

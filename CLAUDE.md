@@ -63,7 +63,7 @@ The example enables all six channels with placeholder `xxx` credentials. For Hua
 
 ## Conventions
 
-- User-facing documentation (`README.md`) and release commit messages are written in Chinese; code comments in the Gradle script are Chinese as well. Match the surrounding language.
+- User-facing documentation (`README.md`) and release commit messages are written in Chinese. Source-code comments and developer-facing Gradle log messages are written in English; keep new comments in English.
 - Releases follow: bump `version:` in `pubspec.yaml`, add a `CHANGELOG.md` entry, update the compatibility table in `README.md`, then verify with `dart pub publish --dry-run`. `CHANGELOG.md` entries are in English; `README.md` and release commit messages are Chinese.
 - Publishing a tag of the form `x.y.z` (e.g. `git tag 1.1.5 && git push --tags`) triggers `.github/workflows/release.yml`, which extracts that version's `## x.y.z` section from `CHANGELOG.md` and creates a GitHub Release — changelog headings must match the tag exactly for extraction to work.
 - `.pubignore` excludes `CLAUDE.md` and non-hidden local IDE/build artifacts from the published pub.dev package. Pub already omits hidden paths such as `.claude/`, `.idea/`, `.dart_tool/`, `.gradle/`, `.flutter-plugins-dependencies`, and `.DS_Store`, so do not duplicate those rules. A `.pubignore` replaces rather than extends `.gitignore`, so non-hidden local files such as `*.iml`, `local.properties`, and `build/` must be listed. Keep the common rules aligned across projects.

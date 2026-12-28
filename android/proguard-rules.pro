@@ -6,7 +6,7 @@
 -dontwarn cn.jiguang.**
 -keep class cn.jiguang.** { *; }
 
-# 通用配置（全局生效，华为、荣耀等厂商渠道共用）
+# Shared options applied globally to Huawei, Honor, and other vendor channels
 -ignorewarnings
 -keepattributes *Annotation*
 -keepattributes Exceptions
@@ -14,16 +14,16 @@
 -keepattributes Signature
 -keepattributes SourceFile,LineNumberTable
 
-# JPush 华为
+# JPush Huawei
 -keep class com.hianalytics.android.**{*;}
 -keep class com.huawei.updatesdk.**{*;}
 -keep class com.huawei.hms.**{*;}
 
-# JPush 小米
+# JPush Xiaomi
 -dontwarn com.xiaomi.push.**
 -keep class com.xiaomi.push.** { *; }
 
-# JPush 魅族
+# JPush Meizu
 -dontwarn com.meizu.cloud.**
 -keep class com.meizu.cloud.** { *; }
 
@@ -42,5 +42,5 @@
 -dontwarn com.mcs.**
 -keep class com.mcs.** { *; }
 
-# JPush 荣耀
+# JPush Honor
 -keep class com.hihonor.push.**{*;}

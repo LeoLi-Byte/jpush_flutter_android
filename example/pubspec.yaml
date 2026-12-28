@@ -22,29 +22,30 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-# 示例默认打开全部通道，便于验证依赖与 Manifest 注入；实际使用时请替换参数并关闭未使用的通道。
+# The example enables all channels by default to verify dependency and manifest injection.
+# Replace the placeholder credentials and disable unused channels for real applications.
 jpush_android:
   app_key: xxx
   channel: xxx
   huawei:
-    enable: true # 默认为 false
+    enable: true # Defaults to false
   xiaomi:
-    enable: true # 默认为 false
+    enable: true # Defaults to false
     app_key: xxx
     app_id: xxx
   meizu:
-    enable: true # 默认为 false
-    app_key: xxx # MZ- 前缀由插件自动添加
-    app_id: xxx # MZ- 前缀由插件自动添加
+    enable: true # Defaults to false
+    app_key: xxx # The MZ- prefix is added automatically by the plugin
+    app_id: xxx # The MZ- prefix is added automatically by the plugin
   vivo:
-    enable: true # 默认为 false
+    enable: true # Defaults to false
     app_key: xxx
     app_id: xxx
   oppo:
-    enable: true # 默认为 false
-    app_key: xxx # OP- 前缀由插件自动添加
-    app_id: xxx # OP- 前缀由插件自动添加
-    app_secret: xxx # OP- 前缀由插件自动添加
+    enable: true # Defaults to false
+    app_key: xxx # The OP- prefix is added automatically by the plugin
+    app_id: xxx # The OP- prefix is added automatically by the plugin
+    app_secret: xxx # The OP- prefix is added automatically by the plugin
   honor:
-    enable: true # 默认为 false
+    enable: true # Defaults to false
     app_id: xxx
